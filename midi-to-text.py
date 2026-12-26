@@ -1,6 +1,6 @@
 import mido
-import subprocess
 import sys
+import pyautogui
 
 # --- 1. АВТОПОШУК ПЕРШОГО РЕАЛЬНОГО MIDI-ПРИСТРОЮ ---
 IGNORED_PREFIXES = (
@@ -41,18 +41,18 @@ print("--------------------------------------------------")
 # просто так підписав...
 # ти чого це читаєш!?
 HOTKEYS = {
-    36: "Return",     # C2  -> Enter
-    37: "BackSpace",  # C#2 -> Стерти символ (Backspace)
+    36: "enter",      # C2  -> Enter
+    37: "backspace",  # C#2 -> Стерти символ (Backspace)
     38: "space",      # D2  -> Пробіл
     39: "ctrl+z",     # D#2 -> Скасувати (Ctrl+Z)
     40: "ctrl+c",     # E2  -> Копіювати (Ctrl+C)
     41: "ctrl+v",     # F2  -> Вставити (Ctrl+V)
     42: "ctrl+a",     # F#2 -> Виділити все (Ctrl+A)
-    43: "Left",       # G2  -> Стрілка вліво
-    44: "Down",       # G#2 -> Стрілка вниз
-    45: "Up",         # A2  -> Стрілка вгору
-    46: "Right",      # A#2 -> Стрілка вправо
-    47: "Tab",        # B2  -> Tab
+    43: "left",       # G2  -> Стрілка вліво
+    44: "down",       # G#2 -> Стрілка вниз
+    45: "up",         # A2  -> Стрілка вгору
+    46: "right",      # A#2 -> Стрілка вправо
+    47: "tab",        # B2  -> Tab
 }
 
 # --- 3. УКРАЇНСЬКИЙ АЛФАВІТ (Середня частина: 48 - 80) ---
@@ -109,12 +109,19 @@ try:
                     continue
 
                 if note in HOTKEYS:
-                    subprocess.run(["xdotool", "key", HOTKEYS[note]])
+                    action = HOTKEYS[note]
+                    if "+" in action:
+                        keys = action.split("+")
+                        if sys.platform == "darwin":
+                            keys = ["command" if key == "ctrl" else key for key in keys]
+                        pyautogui.hotkey(*keys)
+                    else:
+                        pyautogui.press(action)
                     continue
 
                 if note in NUMBERS_AND_PUNCT:
                     char = NUMBERS_AND_PUNCT[note]
-                    subprocess.run(["xdotool", "type", "--clearmodifiers", char])
+                    pyautogui.write(char)
                     continue
 
                 active_map = MAP_UA if current_lang == "UA" else MAP_EN
@@ -122,7 +129,7 @@ try:
                     char = active_map[note]
                     if msg.velocity >= 100 and char.isalpha():
                         char = char.upper()
-                    subprocess.run(["xdotool", "type", "--clearmodifiers", char])
+                    pyautogui.write(char)
 
 except KeyboardInterrupt:
     print("\nРоботу завершено.")
